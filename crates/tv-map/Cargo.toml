@@ -1,0 +1,22 @@
+[package]
+name = "tv-map"
+version.workspace = true
+edition.workspace = true
+
+[features]
+default = ["fetch"]
+fetch = ["dep:ureq"]
+
+[[bin]]
+name = "tv-map-fetch"
+path = "src/bin/fetch.rs"
+required-features = ["fetch"]
+
+[dependencies]
+anyhow = "1"
+egui = { version = "0.38", default-features = false, features = ["default_fonts"] }
+rusqlite = { version = "0.32", features = ["bundled"] }
+tiny-skia = { version = "0.11", default-features = false, features = ["std", "simd", "png-format"] }
+flate2 = "1"
+tv-core = { path = "../tv-core" }
+ureq = { version = "3", optional = true }

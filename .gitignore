@@ -1,0 +1,6 @@
+/target/
+/app/
+/dist/
+/backup-*/
+*.reg
+*.part

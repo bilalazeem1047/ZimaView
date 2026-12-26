@@ -1,0 +1,16 @@
+[package]
+name = "tv-thumbs"
+version.workspace = true
+edition.workspace = true
+description = "Persistent SSD thumbnail cache + egui texture cache"
+
+[dependencies]
+anyhow = "1"
+egui = { version = "0.38", default-features = false }
+image = { version = "0.25", default-features = false, features = ["jpeg", "png", "gif", "webp", "bmp", "tiff"] }
+jpeg-decoder = { version = "0.3", default-features = false }
+rusqlite = { version = "0.32", features = ["bundled"] }
+tv-core = { path = "../tv-core" }
+
+[target.'cfg(windows)'.dependencies]
+windows = { version = "0.62", features = ["Win32_Foundation", "Win32_UI_Shell", "Win32_System_Com", "Win32_Graphics_Gdi"] }

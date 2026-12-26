@@ -1,0 +1,16 @@
+[package]
+name = "tv-people"
+version.workspace = true
+edition.workspace = true
+description = "People tab: the people index and the people data"
+
+[dependencies]
+anyhow = "1"
+egui = { version = "0.38", default-features = false }
+rusqlite = { version = "0.32", features = ["bundled"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+tv-thumbs = { path = "../tv-thumbs" }
+tv-core = { path = "../tv-core" }
+tv-anim = { path = "../tv-anim" }
+

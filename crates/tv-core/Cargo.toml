@@ -1,0 +1,17 @@
+[package]
+name = "tv-core"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+anyhow = "1"
+rusqlite = { version = "0.32", features = ["bundled"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = { version = "1", features = ["preserve_order"] }
+miniz_oxide = "0.8"
+tzf-rs = { version = "2.3", default-features = false, features = ["bundled"] }
+chrono = { version = "0.4", default-features = false, features = ["std", "clock"] }
+chrono-tz = { version = "0.10", default-features = false }
+
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "0.59", features = ["Win32_Storage_FileSystem", "Win32_Foundation"] }

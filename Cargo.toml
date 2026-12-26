@@ -1,0 +1,11 @@
+﻿[workspace]
+resolver = "2"
+members = ["crates/tv-app", "crates/tv-core", "crates/tv-index", "crates/tv-video", "crates/tv-map", "crates/tv-thumbs", "crates/tv-people", "crates/tv-touchpad", "crates/tv-ai", "crates/tv-anim", "crates/tv-backup"]
+
+[workspace.package]
+edition = "2021"
+version = "1.0.0"
+
+[profile.release]
+lto = "thin"
+codegen-units = 1

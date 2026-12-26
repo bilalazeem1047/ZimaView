@@ -1,0 +1,34 @@
+[package]
+name = "tv-app"
+version.workspace = true
+edition.workspace = true
+
+[[bin]]
+name = "ZimaView"
+path = "src/main.rs"
+
+[dependencies]
+anyhow = "1"
+tv-core = { path = "../tv-core" }
+tv-backup = { path = "../tv-backup" }
+tv-thumbs = { path = "../tv-thumbs" }
+tv-people = { path = "../tv-people" }
+tv-ai = { path = "../tv-ai" }
+tv-touchpad = { path = "../tv-touchpad" }
+tv-video = { path = "../tv-video" }
+tv-anim = { path = "../tv-anim" }
+tv-map = { path = "../tv-map", default-features = false }
+rusqlite = { version = "0.32", features = ["bundled"] }
+eframe = { version = "0.38", default-features = false, features = ["glow", "default_fonts", "x11", "wayland"] }
+image = { version = "0.25", default-features = false, features = ["jpeg", "png", "gif", "webp", "bmp", "tiff"] }
+trash = "5"
+png = "0.18"
+gif = "0.14"
+chrono = { version = "0.4", default-features = false, features = ["std", "clock"] }
+raw-window-handle = "0.6"
+
+[target.'cfg(windows)'.dependencies]
+winreg = "0.56"
+windows-core = "0.62"
+windows = { version = "0.62", features = ["Win32_Foundation", "Win32_Graphics_Gdi", "Win32_Graphics_Imaging", "Win32_System_Com", "Win32_System_Ole", "Win32_System_SystemServices", "Win32_UI_Shell", "Win32_UI_Shell_Common", "Win32_UI_WindowsAndMessaging", "Win32_Security", "Win32_System_DataExchange", "Win32_System_LibraryLoader", "Win32_System_Threading", "Win32_UI_HiDpi", "UI_Notifications", "Data_Xml_Dom", "Foundation", "Foundation_Collections"] }
+windows-sys = { version = "0.59", features = ["Win32_Foundation", "Win32_Networking_WinHttp", "Win32_Security", "Win32_Security_Cryptography", "Win32_System_DataExchange", "Win32_System_Memory", "Win32_System_ProcessStatus", "Win32_System_Threading"] }
