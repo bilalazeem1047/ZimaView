@@ -704,6 +704,9 @@ pub struct App {
     /// the keyboard shortcuts, and the chip in Settings waiting for a key
     binds: std::rc::Rc<crate::shortcuts::Binds>,
     key_set: Option<(crate::shortcuts::Cmd, usize)>,
+    /// Settings > General's "Check for updates": an `UPDATE_*` of settings.rs.
+    #[cfg(windows)]
+    update_check: std::sync::Arc<std::sync::atomic::AtomicU8>,
     /// Thumbnail cache on disk: (bytes, thumbnails), being read, last read.
     /// (bytes, thumbnails, library items still without one); None until
     /// counted, or when it couldn't be read.
@@ -1223,6 +1226,8 @@ impl App {
             settings_open: false,
             binds,
             key_set: None,
+            #[cfg(windows)]
+            update_check: Default::default(),
             thumbs_stats: None,
             thumbs_stats_rx: None,
             thumbs_pause: Default::default(),

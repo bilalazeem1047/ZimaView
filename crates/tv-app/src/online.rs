@@ -29,6 +29,10 @@ const RELEASES: &str = "https://github.com/bilalazeem1047/ZimaView/releases";
 const TEXT_MAX: u64 = 64 * 1024;
 /// Longest one download may take.
 const GET_MAX: Duration = Duration::from_secs(30 * 60);
+/// Held for a whole check: the agent and a window share the `.part` names.
+const CHECK_MUTEX: &str = "Local\\ZimaView.Check";
+/// Longest wait for the other process's check.
+const CHECK_WAIT: Duration = Duration::from_secs(35 * 60);
 
 /// A published release, from its update.txt.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -133,8 +137,34 @@ fn base() -> String {
     RELEASES.to_string()
 }
 
-/// Look for a newer release and stage it. True: something was staged.
-pub(crate) fn check(app: &Path) -> Result<bool> {
+/// How a check ended.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum Check {
+    /// Nothing newer (or a developer build, which doesn't look).
+    Current,
+    /// A build waits in `update\`. `staged`: this check put it there.
+    Ready { staged: bool },
+}
+
+/// Look for a newer release and stage it. `downloading` is called when the
+/// downloads start. One check at a time: a later one waits for the first.
+pub(crate) fn check(app: &Path, downloading: &dyn Fn()) -> Result<Check> {
+    let _one = Lock::named(CHECK_MUTEX, CHECK_WAIT.as_millis() as u32).context("another check is still running")?;
+    match look(app, downloading) {
+        Ok(true) => Ok(Check::Ready { staged: true }),
+        Ok(false) if update::ready(app) => Ok(Check::Ready { staged: false }),
+        Ok(false) => Ok(Check::Current),
+        // (what already waits is still good)
+        Err(e) if update::ready(app) => {
+            update::log(app, &format!("check: {e:#}"));
+            Ok(Check::Ready { staged: false })
+        }
+        Err(e) => Err(e),
+    }
+}
+
+/// Fetch the newest release's list and stage it. True: something was staged.
+fn look(app: &Path, downloading: &dyn Fn()) -> Result<bool> {
     let own = own_build();
     if PUBLIC_KEY == [0; 64] || own == u64::MAX {
         return Ok(false);
@@ -145,7 +175,7 @@ pub(crate) fn check(app: &Path) -> Result<bool> {
     let sig = std::str::from_utf8(&sig).context("update.sig")?;
     ensure!(verify(&text, sig, &PUBLIC_KEY), "update.txt: the signature doesn't match");
     let release = std::str::from_utf8(&text).ok().and_then(parse).context("update.txt: not understood")?;
-    stage(app, &base, &release, own)
+    stage(app, &base, &release, own, downloading)
 }
 
 /// Files removed when dropped (those renamed away by then are not there).
@@ -159,7 +189,7 @@ impl Drop for Parts {
     }
 }
 
-fn stage(app: &Path, base: &str, release: &Release, own: u64) -> Result<bool> {
+fn stage(app: &Path, base: &str, release: &Release, own: u64, downloading: &dyn Fn()) -> Result<bool> {
     let update = app.join("update");
     let wanted = || -> Result<bool> { Ok(newer(release.build, own, hold(&update)?) && may_stage(&update, release.build)) };
     if !wanted()? {
@@ -170,6 +200,7 @@ fn stage(app: &Path, base: &str, release: &Release, own: u64) -> Result<bool> {
         return Ok(false);
     }
     std::fs::create_dir_all(&update)?;
+    downloading();
     let mut parts = Parts(Vec::new());
     for e in &files {
         // (the name is a plain one: update::parse lets nothing else through)

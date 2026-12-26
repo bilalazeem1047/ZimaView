@@ -656,10 +656,10 @@ impl Agent {
     fn check_online(&self) {
         let hwnd = self.hwnd.0 as isize;
         let spawned = std::thread::Builder::new().name("agent-online".into()).spawn(move || {
-            let checked = std::panic::catch_unwind(|| crate::update::app_dir().map_or(Ok(false), |d| crate::online::check(&d)));
+            let checked = std::panic::catch_unwind(|| crate::update::app_dir().map_or(Ok(crate::online::Check::Current), |d| crate::online::check(&d, &|| {})));
             let failed = match checked {
-                Ok(Ok(staged)) => {
-                    if staged {
+                Ok(Ok(found)) => {
+                    if found == (crate::online::Check::Ready { staged: true }) {
                         log("update: downloaded");
                     }
                     false

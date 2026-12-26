@@ -2,6 +2,8 @@
 //! Privacy), each pushed over it; Privacy's Hidden People over Privacy.
 
 use super::*;
+#[cfg(windows)]
+use std::sync::atomic::Ordering;
 
 /// The icon of a Google Photos Takeout folder: four half-disc blades, `r`
 /// half its width.
@@ -30,6 +32,22 @@ pub(super) const SET_GENERAL: u8 = 3;
 pub(super) const SET_LIBRARY: u8 = 4;
 pub(super) const SET_PRIVACY: u8 = 5;
 pub(super) const SET_DEVICES: u8 = 6;
+
+/// Where "Check for updates" is (`App::update_check`; 0: not asked yet).
+#[cfg(windows)]
+const UPDATE_CHECKING: u8 = 1;
+#[cfg(windows)]
+const UPDATE_DOWNLOADING: u8 = 2;
+#[cfg(windows)]
+const UPDATE_CURRENT: u8 = 3;
+/// Waiting, for the tray menu to put in.
+#[cfg(windows)]
+const UPDATE_IN_TRAY: u8 = 4;
+/// Waiting, for the next start (no tray agent).
+#[cfg(windows)]
+const UPDATE_AT_START: u8 = 5;
+#[cfg(windows)]
+const UPDATE_FAILED: u8 = 6;
 
 /// The page a settings page goes back to.
 pub(super) fn settings_parent(page: u8) -> u8 {
@@ -477,7 +495,7 @@ impl App {
     }
 
     /// Settings › General: the default app, shortcuts to ZimaView, Appearance
-    /// (the accent colour) and the keyboard shortcuts.
+    /// (the accent colour), the keyboard shortcuts and updates.
     fn general_page(&mut self, ui: &mut egui::Ui, pc: &egui::Painter, page: Rect, t: f32) {
         pc.rect_filled(page, crate::theme::R_CARD, crate::theme::CARD.gamma_multiply(t));
         let p = pc.with_clip_rect(page.intersect(pc.clip_rect()));
@@ -630,6 +648,10 @@ impl App {
         let b = Rect::from_min_size(Pos2::new(l, y), Vec2::new(160.0, 32.0));
         let reset = flyout_btn(ui, &p, b, "Reset to Defaults", font, t, live && !binds.is_default(), egui::Id::unique("set_key_reset"), "");
         y += 32.0;
+        #[cfg(windows)]
+        {
+            y = self.update_row(ui, &p, Rect::from_min_max(Pos2::new(l, y + 30.0), Pos2::new(r, y + 30.0)), t, live);
+        }
         self.page_scroll_end(ui, &hp, page, SET_GENERAL, y, clip, t);
 
         if !live {
@@ -679,6 +701,74 @@ impl App {
                 }
                 Err(e) => self.toast(format!("Registration failed: {e}")),
             }
+        }
+    }
+
+    /// The version, how the last check went, and "Check for updates", from
+    /// the top of `at` across its width. Returns where the row ends.
+    #[cfg(windows)]
+    fn update_row(&mut self, ui: &mut egui::Ui, p: &egui::Painter, at: Rect, t: f32, live: bool) -> f32 {
+        let fg = |g: u8| Color32::from_gray(g).gamma_multiply(t);
+        let state = self.update_check.load(Ordering::Acquire);
+        let note = match state {
+            UPDATE_CHECKING => "Checking\u{2026}",
+            UPDATE_DOWNLOADING => "Downloading update\u{2026}",
+            UPDATE_CURRENT => "Up to date",
+            UPDATE_IN_TRAY => "Update ready in the tray menu",
+            UPDATE_AT_START => "Update ready. It goes in next time ZimaView starts.",
+            UPDATE_FAILED => "Couldn't check. Try again.",
+            _ => "",
+        };
+        let font = FontId::proportional(crate::theme::TEXT_BODY);
+        let label = "Check for updates";
+        let w = p.layout_no_wrap(label.into(), font.clone(), Color32::WHITE).size().x + 36.0;
+        let b = Rect::from_min_size(Pos2::new(at.right() - w, at.top() + 2.0), Vec2::new(w, 32.0));
+        p.text(at.min, Align2::LEFT_TOP, concat!("ZimaView ", env!("CARGO_PKG_VERSION")), FontId::proportional(crate::theme::TEXT_LABEL), fg(230));
+        // (wraps short of the button)
+        let note = p.layout(note.into(), FontId::proportional(crate::theme::TEXT_NOTE), fg(140), b.left() - 10.0 - at.left());
+        let bottom = b.bottom().max(at.top() + 20.0 + note.size().y);
+        p.galley(Pos2::new(at.left(), at.top() + 20.0), note, fg(140));
+        let busy = matches!(state, UPDATE_CHECKING | UPDATE_DOWNLOADING);
+        if flyout_btn(ui, p, b, label, font, t, live && !busy, egui::Id::unique("set_update"), "") {
+            self.check_for_updates(ui.ctx());
+        }
+        bottom
+    }
+
+    /// Check on a thread of its own, which may take as long as a download.
+    #[cfg(windows)]
+    fn check_for_updates(&mut self, ctx: &egui::Context) {
+        let (state, ctx) = (self.update_check.clone(), ctx.clone());
+        state.store(UPDATE_CHECKING, Ordering::Release);
+        ctx.request_repaint();
+        let spawned = std::thread::Builder::new().name("update-check".into()).spawn(move || {
+            let checked = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+                let app = crate::update::app_dir()?;
+                let downloading = || {
+                    state.store(UPDATE_DOWNLOADING, Ordering::Release);
+                    ctx.request_repaint();
+                };
+                let found = crate::online::check(&app, &downloading);
+                if let Err(e) = &found {
+                    crate::update::log(&app, &format!("check: {e:#}"));
+                }
+                found.ok()
+            }));
+            let now = match checked {
+                Ok(Some(crate::online::Check::Current)) => UPDATE_CURRENT,
+                Ok(Some(crate::online::Check::Ready { .. })) if crate::agent::sys::agent_window().is_some() => UPDATE_IN_TRAY,
+                Ok(Some(crate::online::Check::Ready { .. })) => UPDATE_AT_START,
+                // (a panic is in crash.log)
+                _ => UPDATE_FAILED,
+            };
+            state.store(now, Ordering::Release);
+            ctx.request_repaint();
+        });
+        if let Err(e) = spawned {
+            if let Some(app) = crate::update::app_dir() {
+                crate::update::log(&app, &format!("check: {e}"));
+            }
+            self.update_check.store(UPDATE_FAILED, Ordering::Release);
         }
     }
 

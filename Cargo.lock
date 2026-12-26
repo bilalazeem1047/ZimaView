@@ -3154,7 +3154,7 @@ dependencies = [
 
 [[package]]
 name = "tv-ai"
-version = "1.0.0"
+version = "1.0.1"
 dependencies = [
  "anyhow",
  "image",
@@ -3168,14 +3168,14 @@ dependencies = [
 
 [[package]]
 name = "tv-anim"
-version = "1.0.0"
+version = "1.0.1"
 dependencies = [
  "egui",
 ]
 
 [[package]]
 name = "tv-app"
-version = "1.0.0"
+version = "1.0.1"
 dependencies = [
  "anyhow",
  "chrono",
@@ -3203,7 +3203,7 @@ dependencies = [
 
 [[package]]
 name = "tv-backup"
-version = "1.0.0"
+version = "1.0.1"
 dependencies = [
  "anyhow",
  "rusqlite",
@@ -3217,7 +3217,7 @@ dependencies = [
 
 [[package]]
 name = "tv-core"
-version = "1.0.0"
+version = "1.0.1"
 dependencies = [
  "anyhow",
  "chrono",
@@ -3232,7 +3232,7 @@ dependencies = [
 
 [[package]]
 name = "tv-index"
-version = "1.0.0"
+version = "1.0.1"
 dependencies = [
  "anyhow",
  "tv-core",
@@ -3240,7 +3240,7 @@ dependencies = [
 
 [[package]]
 name = "tv-map"
-version = "1.0.0"
+version = "1.0.1"
 dependencies = [
  "anyhow",
  "egui",
@@ -3253,7 +3253,7 @@ dependencies = [
 
 [[package]]
 name = "tv-people"
-version = "1.0.0"
+version = "1.0.1"
 dependencies = [
  "anyhow",
  "egui",
@@ -3267,7 +3267,7 @@ dependencies = [
 
 [[package]]
 name = "tv-thumbs"
-version = "1.0.0"
+version = "1.0.1"
 dependencies = [
  "anyhow",
  "egui",
@@ -3280,7 +3280,7 @@ dependencies = [
 
 [[package]]
 name = "tv-touchpad"
-version = "1.0.0"
+version = "1.0.1"
 dependencies = [
  "egui",
  "windows",
@@ -3289,7 +3289,7 @@ dependencies = [
 
 [[package]]
 name = "tv-video"
-version = "1.0.0"
+version = "1.0.1"
 dependencies = [
  "eframe",
  "libloading 0.8.9",

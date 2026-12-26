@@ -184,7 +184,12 @@ pub(crate) struct Lock(HANDLE);
 impl Lock {
     /// Waits up to `ms`. One left behind by a holder that crashed is ours.
     pub(crate) fn take(ms: u32) -> Option<Lock> {
-        let h = unsafe { CreateMutexW(std::ptr::null(), 0, wide(&scoped(MUTEX)).as_ptr()) };
+        Lock::named(MUTEX, ms)
+    }
+
+    /// `take` for another mutex, scoped the same way.
+    pub(crate) fn named(name: &str, ms: u32) -> Option<Lock> {
+        let h = unsafe { CreateMutexW(std::ptr::null(), 0, wide(&scoped(name)).as_ptr()) };
         if h.is_null() {
             return None;
         }
@@ -309,7 +314,7 @@ pub(crate) enum Outcome {
 }
 
 /// Add a line to `update.log` (started over past 1 MB).
-fn log(app: &Path, msg: &str) {
+pub(crate) fn log(app: &Path, msg: &str) {
     use std::io::Write;
     let p = app.join("update.log");
     if std::fs::metadata(&p).is_ok_and(|m| m.len() > LOG_MAX) {

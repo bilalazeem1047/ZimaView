@@ -17,7 +17,7 @@ The setup is not signed with a paid certificate, so Windows may warn you the fir
 
 ## Updates
 
-ZimaView keeps an icon in the tray and starts it when you log in. While it is there, ZimaView looks for a new release about a minute after it starts and then every 6 hours. A new release is downloaded in the background and checked against the author's signature. Then the tray icon gets a dot: click **Update ZimaView** in its menu, or the update goes in at the next start. If you quit it from the tray, updates wait until you open ZimaView again.
+ZimaView keeps an icon in the tray and starts it when you log in. While it is there, ZimaView looks for a new release about a minute after it starts and then every 6 hours. A new release is downloaded in the background and checked against the author's signature. Then the tray icon gets a dot: click **Update ZimaView** in its menu, or the update goes in at the next start. If you quit it from the tray, updates wait until you open ZimaView again. Settings > General also has a **Check for updates** button.
 
 ## What goes over the internet
 
